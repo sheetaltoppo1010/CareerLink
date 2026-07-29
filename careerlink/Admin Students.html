@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Career Link | Students</title>
+    <link rel="icon" type="image/png" href="./images/Logo.png">
+    <link rel="stylesheet" href="Admin Styles.css">
+</head>
+<body id="page-admin-students">
+
+<header class="topbar">
+    <div class="topbar-brand">
+        <img src="./images/Logo.png" alt="Career Link logo" class="brand-logo">
+        <h2>Career Link</h2>
+    </div>
+    <div class="navbar">
+        <h2>Admin Students</h2>
+        <div class="icons">
+            <div class="notif-wrapper">
+                <button class="icon-btn" id="admin-notif-btn">
+                    <i class="fa-solid fa-bell"></i>
+                    <span class="badge hidden" id="admin-notif-badge">0</span>
+                </button>
+                <div class="notif-dropdown hidden" id="notif-dropdown">
+                    <div class="notif-header">
+                        <h4>Notifications</h4>
+                        <div class="notif-actions">
+                            <button id="mark-read-btn" class="action-link-btn edit-color">Mark Read</button>
+                            <button id="clear-notif-btn" class="action-link-btn danger-color">Clear All</button>
+                        </div>
+                    </div>
+                    <div class="notif-body" id="notif-list"></div>
+                </div>
+            </div>
+            <div class="avatar" id="admin-avatar-icon">A</div>
+        </div>
+    </div>
+</header>
+
+<div class="container">
+    <aside class="sidebar">
+        <nav class="sidebar-nav">
+            <ul>
+                <li><i class="fa-solid fa-house"></i><a href="Admin Index.html"><span>Dashboard</span></a></li>
+                <li class="active"><i class="fa-solid fa-user-graduate"></i><a href="Admin Students.html"><span>Students</span></a></li>
+                <li><i class="fa-solid fa-book"></i><a href="Admin Courses.html"><span>Courses</span></a></li>
+                <li><i class="fa-solid fa-file-circle-check"></i><a href="Admin Assessments.html"><span>Assessments</span></a></li>
+                <li><i class="fa-solid fa-chart-line"></i><a href="Admin Reports.html"><span>Reports</span></a></li>
+            </ul>
+            <ul class="sidebar-footer">
+                <li><i class="fa-solid fa-right-from-bracket"></i><a href="Main StudentLogin.html" id="logoutBtn"><span>Logout</span></a></li>
+            </ul>
+        </nav>
+    </aside>
+
+    <div class="main-wrapper">
+        <main class="main">
+            <h3>Student Overview</h3>
+            <section class="cards">
+                <div class="card">
+                    <h4>Total Students</h4>
+                    <h2 id="student-total">0</h2>
+                </div>
+                <div class="card">
+                    <h4>Active Courses</h4>
+                    <h2 id="student-courses">0</h2>
+                </div>
+                <div class="card">
+                    <h4>High Readiness</h4>
+                    <h2 id="student-readiness">0</h2>
+                </div>
+                <div class="card">
+                    <h4>Average Score</h4>
+                    <h2 id="student-new">0%</h2>
+                </div>
+            </section>
+
+            <div class="filters">
+                <div class="date-picker student-search-wrapper">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input id="student-search-page" type="text" placeholder="Search by name or email..." class="student-search-input">
+                </div>
+                <button id="open-student-modal" class="action-btn"><i class="fa-solid fa-plus"></i> Add Student</button>
+            </div>
+
+            <div class="table-card table-card-nopad">
+                <table id="students-table-page">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Course</th>
+                            <th>Branch</th>
+                            <th>Score</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="students-tbody"></tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div id="student-modal" class="modal-backdrop hidden">
+    <div class="modal student-modal-md">
+        <div class="modal-header">
+            <h3 id="student-modal-title">Add Student</h3>
+            <button id="close-student-modal" class="modal-close-btn">&times;</button>
+        </div>
+        
+        <div class="student-form-grid">
+            <div class="field">
+                <label>Full Name</label>
+                <input id="student-name" type="text" placeholder="John Doe">
+            </div>
+            <div class="field">
+                <label>Email Address</label>
+                <input id="student-email" type="email" placeholder="john@example.com">
+            </div>
+            <div class="field">
+                <label>Password</label>
+                <input id="student-password" type="text" placeholder="Password">
+            </div>
+            <div class="field">
+                <label>Readiness Score (0-100)</label>
+                <input id="student-score" type="number" min="0" max="100" value="0">
+            </div>
+            <div class="field">
+                <label>Course</label>
+                <select id="student-course">
+                    <option value="" disabled selected>Select Course</option>
+                </select>
+                <input type="text" id="custom-student-course" class="hidden mt-1" placeholder="Enter custom course name">
+            </div>
+            <div class="field">
+                <label>Branch</label>
+                <select id="student-branch" disabled>
+                    <option value="" disabled selected>Select Branch</option>
+                </select>
+                <input type="text" id="custom-student-branch" class="hidden mt-1" placeholder="Enter custom branch (optional)">
+            </div>
+        </div>
+
+        <div class="actions">
+            <button type="button" id="cancel-student-modal" class="btn">Cancel</button>
+            <button type="button" id="save-student-modal" class="btn primary">Save Student</button>
+        </div>
+    </div>
+</div>
+
+<script src="Chart.js"></script>
+<script src="Admin Scripts.js"></script>
+</body>
+</html>

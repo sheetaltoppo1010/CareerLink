@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Career Link | Profile</title>
+    <link rel="icon" type="image/png" href="./images/Logo.png">
+    <link rel="stylesheet" href="Student Styles.css">
+</head>
+<body id="page-student-profile">
+<header class="topbar">
+    <div class="topbar-brand">
+        <img src="./images/Logo.png" alt="Logo" class="brand-logo">
+        <h2>Career Link</h2>
+    </div>
+    <div class="navbar">
+        <h2>My Profile</h2>
+        <div class="icons">
+            <div class="notif-wrapper">
+                <button class="icon-btn" id="student-notif-btn">
+                    <i class="fa-solid fa-bell"></i>
+                    <span class="badge hidden" id="student-notif-badge">0</span>
+                </button>
+                <div class="notif-dropdown hidden" id="notif-dropdown">
+                    <div class="notif-header">
+                        <h4>Notifications</h4>
+                        <div class="notif-actions">
+                            <button id="mark-read-btn" class="action-link-btn edit-color">Mark Read</button>
+                            <button id="clear-notif-btn" class="action-link-btn danger-color">Clear All</button>
+                        </div>
+                    </div>
+                    <div class="notif-body" id="notif-list"></div>
+                </div>
+            </div>
+            <div class="avatar">ST</div>
+        </div>
+    </div>
+</header>
+<div class="container">
+    <aside class="sidebar">
+        <nav class="sidebar-nav">
+            <ul>
+                <li><i class="fa-solid fa-house"></i><a href="Student Index.html">Dashboard</a></li>
+                <li><i class="fa-solid fa-book"></i><a href="Student Courses.html">Course</a></li>
+                <li><i class="fa-solid fa-file-circle-check"></i><a href="Student Assessments.html">Assessments</a></li>
+                <li><i class="fa-solid fa-chart-pie"></i><a href="Student Results.html">Results</a></li>
+                <li><i class="fa-solid fa-chart-line"></i><a href="Student Progress.html">Progress</a></li>
+                <li class="active"><i class="fa-solid fa-user"></i><a href="Student Profile.html">Profile</a></li>
+            </ul>
+            <ul class="sidebar-footer"><li><i class="fa-solid fa-right-from-bracket"></i><a href="#" id="logoutBtn">Logout</a></li></ul>
+        </nav>
+    </aside>
+    <div class="main-wrapper">
+        <main class="main">
+            <div class="profile-grid">
+                <div class="profile-left">
+                    <div class="card profile-pic-card">
+                        <div class="avatar-large" id="prof-pic-preview">ST</div>
+                        <div class="pic-info">
+                            <h4>Profile Picture</h4>
+                            <p>Upload a custom profile picture</p>
+                            <input type="file" id="prof-pic-upload" accept="image/*" class="hidden">
+                            <button class="btn primary" id="prof-pic-upload-btn" disabled onclick="document.getElementById('prof-pic-upload').click()">Upload file</button>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <h4 class="card-section-title">Personal Information</h4>
+                        <div class="field"><label>Name</label><input type="text" id="prof-name" disabled></div>
+                        <div class="field"><label>Email Address</label><input type="email" id="prof-email" disabled></div>
+                        <div class="field"><label>Password</label><input type="password" id="prof-pass" disabled></div>
+                    </div>
+                </div>
+                <div class="profile-right">
+                    <div class="card">
+                        <h4 class="card-section-title">Academic Details</h4>
+                        <div class="field"><label>Assigned Course</label><input type="text" id="prof-course" disabled></div>
+                        <div class="field"><label>Assigned Branch</label><input type="text" id="prof-branch" disabled></div>
+                    </div>
+                    <div class="card">
+                        <h4 class="card-section-title">Additional Details <span class="required-tag">Required</span></h4>
+                        <div class="field"><label>Phone Number</label><input type="tel" id="prof-phone" placeholder="e.g. 9876543210" maxlength="15" disabled></div>
+                        <div class="field-row">
+                            <div class="field"><label>Date of Birth</label><input type="date" id="prof-dob" disabled></div>
+                            <div class="field">
+                                <label>Gender</label>
+                                <select id="prof-gender" disabled>
+                                    <option value="" disabled selected>Select</option>
+                                    <option value="Female">Female</option>
+                                    <option value="Male">Male</option>
+                                    <option value="Other">Other</option>
+                                    <option value="Prefer not to say">Prefer not to say</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="field"><label>City / Location</label><input type="text" id="prof-location" placeholder="e.g. Patna, Bihar" disabled></div>
+                    </div>
+                    <div class="card">
+                        <h4 class="card-section-title">Additional Information <span class="optional-tag">Optional</span></h4>
+                        <div class="field-row">
+                            <div class="field"><label>Social Link</label><input type="url" id="prof-social" placeholder="e.g. linkedin.com/in/username, instagram.com/username, or your website" disabled></div>
+                            <div class="field"><label>GitHub / Portfolio</label><input type="url" id="prof-github" placeholder="github.com/username" disabled></div>
+                        </div>
+                        <div class="field">
+                            <label>Career Objective / About You</label>
+                            <textarea id="prof-bio" rows="4" placeholder="A short line about your career goals..." disabled></textarea>
+                        </div>
+                        <div class="field">
+                            <label>Skills</label>
+                            <div class="skills-input-box" id="prof-skills-input-box">
+                                <span id="prof-skills-tag-list"></span>
+                                <input type="text" id="prof-skills-input" placeholder="Type a skill and press Enter" disabled>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="profile-actions">
+                        <button type="button" id="edit-profile-btn" class="btn edit-profile-btn">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:-2px; margin-right:6px;"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>Edit Profile
+                        </button>
+                        <button id="save-profile" class="btn primary save-profile-btn" disabled>Save Profile Changes</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div id="crop-modal" class="modal-backdrop hidden">
+    <div class="modal">
+        <div class="modal-header">
+            <h3 class="crop-modal-title">Adjust Profile Picture</h3>
+            <button id="close-crop-modal" class="modal-close-btn">&times;</button>
+        </div>
+        <div class="crop-area" id="crop-area">
+            <canvas id="crop-canvas" width="300" height="300"></canvas>
+            <div class="crop-circle-overlay"></div>
+        </div>
+        <div class="crop-controls">
+            <label for="crop-zoom" class="crop-zoom-label">Zoom</label>
+            <input type="range" id="crop-zoom" min="0.1" max="3" step="0.01" value="1">
+        </div>
+        <div class="actions">
+            <button type="button" id="cancel-crop" class="btn">Cancel</button>
+            <button type="button" id="confirm-crop" class="btn primary">Crop & Save</button>
+        </div>
+    </div>
+</div>
+<script src="Student Scripts.js"></script>
+</body>
+</html>

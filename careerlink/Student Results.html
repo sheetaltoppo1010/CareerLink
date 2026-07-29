@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Career Link | Results</title>
+    <link rel="icon" type="image/png" href="./images/Logo.png">
+    <link rel="stylesheet" href="Student Styles.css">
+</head>
+<body id="page-student-results">
+
+<header class="topbar">
+    <div class="topbar-brand">
+        <img src="./images/Logo.png" alt="Logo" class="brand-logo">
+        <h2>Career Link</h2>
+    </div>
+    <div class="navbar">
+        <h2>Results</h2>
+        <div class="icons">
+            <div class="notif-wrapper">
+                <button class="icon-btn" id="student-notif-btn">
+                    <i class="fa-solid fa-bell"></i>
+                    <span class="badge hidden" id="student-notif-badge">0</span>
+                </button>
+                <div class="notif-dropdown hidden" id="notif-dropdown">
+                    <div class="notif-header">
+                        <h4>Notifications</h4>
+                        <div class="notif-actions">
+                            <button id="mark-read-btn" class="action-link-btn edit-color">Mark Read</button>
+                            <button id="clear-notif-btn" class="action-link-btn danger-color">Clear All</button>
+                        </div>
+                    </div>
+                    <div class="notif-body" id="notif-list"></div>
+                </div>
+            </div>
+            <div class="avatar">ST</div>
+        </div>
+    </div>
+</header>
+
+<div class="container">
+    <aside class="sidebar">
+        <nav class="sidebar-nav">
+            <ul>
+                <li><i class="fa-solid fa-house"></i><a href="Student Index.html">Dashboard</a></li>
+                <li><i class="fa-solid fa-book"></i><a href="Student Courses.html">Courses</a></li>
+                <li><i class="fa-solid fa-file-circle-check"></i><a href="Student Assessments.html">Assessments</a></li>
+                <li class="active"><i class="fa-solid fa-chart-pie"></i><a href="Student Results.html">Results</a></li>
+                <li><i class="fa-solid fa-chart-line"></i><a href="Student Progress.html">Progress</a></li>
+                <li><i class="fa-solid fa-user"></i><a href="Student Profile.html">Profile</a></li>
+            </ul>
+            <ul class="sidebar-footer"><li><i class="fa-solid fa-right-from-bracket"></i><a href="#" id="logoutBtn">Logout</a></li></ul>
+        </nav>
+    </aside>
+
+    <div class="main-wrapper">
+        <main class="main">
+            <div class="table-card">
+                <div class="table-header-row"><h3 class="table-title">Attempt History</h3></div>
+                <table>
+                    <thead><tr><th>Assessment</th><th>Score</th><th>Percentage</th><th>Date</th></tr></thead>
+                    <tbody id="results-tbody"></tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+</div>
+<script src="Student Scripts.js"></script>
+</body>
+</html>

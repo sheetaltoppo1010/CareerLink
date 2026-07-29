@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Career Link | Reports</title>
+    <link rel="icon" type="image/png" href="./images/Logo.png">
+    <link rel="stylesheet" href="Admin Styles.css">
+</head>
+<body id="page-admin-reports">
+
+<header class="topbar">
+    <div class="topbar-brand">
+        <img src="./images/Logo.png" alt="Career Link logo" class="brand-logo">
+        <h2>Career Link</h2>
+    </div>
+    <div class="navbar">
+        <h2>Admin Reports</h2>
+        <div class="icons">
+            <div class="notif-wrapper">
+                <button class="icon-btn" id="admin-notif-btn">
+                    <i class="fa-solid fa-bell"></i>
+                    <span class="badge hidden" id="admin-notif-badge">0</span>
+                </button>
+                <div class="notif-dropdown hidden" id="notif-dropdown">
+                    <div class="notif-header">
+                        <h4>Notifications</h4>
+                        <div class="notif-actions">
+                            <button id="mark-read-btn" class="action-link-btn edit-color">Mark Read</button>
+                            <button id="clear-notif-btn" class="action-link-btn danger-color">Clear All</button>
+                        </div>
+                    </div>
+                    <div class="notif-body" id="notif-list"></div>
+                </div>
+            </div>
+            <div class="avatar" id="admin-avatar-icon">A</div>
+        </div>
+    </div>
+</header>
+
+<div class="container">
+    <aside class="sidebar">
+        <nav class="sidebar-nav">
+            <ul>
+                <li><i class="fa-solid fa-house"></i><a href="Admin Index.html"><span>Dashboard</span></a></li>
+                <li><i class="fa-solid fa-user-graduate"></i><a href="Admin Students.html"><span>Students</span></a></li>
+                <li><i class="fa-solid fa-book"></i><a href="Admin Courses.html"><span>Courses</span></a></li>
+                <li><i class="fa-solid fa-file-circle-check"></i><a href="Admin Assessments.html"><span>Assessments</span></a></li>
+                <li class="active"><i class="fa-solid fa-chart-line"></i><a href="Admin Reports.html"><span>Reports &amp; Analytics</span></a></li>
+            </ul>
+            <ul class="sidebar-footer">
+                <li><i class="fa-solid fa-right-from-bracket"></i><a href="Main StudentLogin.html" id="logoutBtn"><span>Logout</span></a></li>
+            </ul>
+        </nav>
+    </aside>
+
+    <div class="main-wrapper">
+        <main class="main">
+            <div class="filters-section">
+                <div class="filter-group">
+                    <span class="filter-label">Date Range</span>
+                    <div class="filter-input-wrapper">
+                        <input type="date" class="filter-input">
+                    </div>
+                </div>
+                <div class="filter-group">
+                    <span class="filter-label">Course</span>
+                    <select class="filter-select">
+                        <option value="">All Courses</option>
+                    </select>
+                </div>
+                <div class="filter-actions filter-actions-right">
+                    <button class="btn"><i class="fa-solid fa-download"></i> Export</button>
+                    <button class="btn primary"><i class="fa-solid fa-filter"></i> Filter</button>
+                </div>
+            </div>
+
+            <div class="charts-grid">
+                <div class="chart-card chart-card-center">
+                    <div class="chart-card-header">
+                        <h3>Course Completion Rate</h3>
+                    </div>
+                    <div class="chart-flex-row">
+                        <div class="chart-container chart-container-sm">
+                            <div class="chart-center-text">
+                                <div class="percentage chart-center-text-sm" id="rep-completion-rate">0%</div>
+                            </div>
+                            <canvas id="completionRateChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="chart-card chart-card-center">
+                    <div class="chart-card-header">
+                        <h3>Student Pass Rate</h3>
+                    </div>
+                    <div class="chart-flex-row">
+                        <div class="chart-container chart-container-sm">
+                            <div class="chart-center-text">
+                                <div class="percentage chart-center-text-sm" id="rep-pass-rate">0%</div>
+                            </div>
+                            <canvas id="studentCompletionChart"></canvas>
+                        </div>
+                        <div class="chart-legend chart-legend-col">
+                            <div class="chart-legend-title">Total Assessments</div>
+                            <div class="chart-legend-value" id="rep-total-assessments">0</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="chart-card">
+                    <div class="chart-card-header">
+                        <h3>Student Performance Distribution</h3>
+                    </div>
+                    <canvas id="performanceDistChart" height="160"></canvas>
+                </div>
+
+                <div class="chart-card full-width">
+                    <div class="chart-card-header">
+                        <h3>Overall Readiness Trend</h3>
+                    </div>
+                    <canvas id="topSkillsChart" height="160"></canvas>
+                </div>
+            </div>
+
+        </main>
+    </div>
+</div>
+
+<script src="Chart.js"></script>
+<script src="Admin Scripts.js"></script>
+</body>
+</html>

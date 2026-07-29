@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Career Link | Assessments</title>
+    <link rel="icon" type="image/png" href="./images/Logo.png">
+    <link rel="stylesheet" href="Admin Styles.css">
+</head>
+<body id="page-admin-assessments">
+
+<header class="topbar">
+    <div class="topbar-brand">
+        <img src="./images/Logo.png" alt="Career Link logo" class="brand-logo">
+        <h2>Career Link</h2>
+    </div>
+    <div class="navbar">
+        <h2>Admin Assessments</h2>
+        <div class="icons">
+            <div class="notif-wrapper">
+                <button class="icon-btn" id="admin-notif-btn">
+                    <i class="fa-solid fa-bell"></i>
+                    <span class="badge hidden" id="admin-notif-badge">0</span>
+                </button>
+                <div class="notif-dropdown hidden" id="notif-dropdown">
+                    <div class="notif-header">
+                        <h4>Notifications</h4>
+                        <div class="notif-actions">
+                            <button id="mark-read-btn" class="action-link-btn edit-color">Mark Read</button>
+                            <button id="clear-notif-btn" class="action-link-btn danger-color">Clear All</button>
+                        </div>
+                    </div>
+                    <div class="notif-body" id="notif-list"></div>
+                </div>
+            </div>
+            <div class="avatar" id="admin-avatar-icon">A</div>
+        </div>
+    </div>
+</header>
+
+<div class="container">
+    <aside class="sidebar">
+        <nav class="sidebar-nav">
+            <ul>
+                <li><i class="fa-solid fa-house"></i><a href="Admin Index.html"><span>Dashboard</span></a></li>
+                <li><i class="fa-solid fa-user-graduate"></i><a href="Admin Students.html"><span>Students</span></a></li>
+                <li><i class="fa-solid fa-book"></i><a href="Admin Courses.html"><span>Courses</span></a></li>
+                <li class="active"><i class="fa-solid fa-file-circle-check"></i><a href="Admin Assessments.html"><span>Assessments</span></a></li>
+                <li><i class="fa-solid fa-chart-line"></i><a href="Admin Reports.html"><span>Reports</span></a></li>
+            </ul>
+            <ul class="sidebar-footer">
+                <li><i class="fa-solid fa-right-from-bracket"></i><a href="Main StudentLogin.html" id="logoutBtn"><span>Logout</span></a></li>
+            </ul>
+        </nav>
+    </aside>
+
+    <div class="main-wrapper">
+        <main class="main">
+            <div class="filters">
+                <button class="action-btn" id="create-assessment"><i class="fa-solid fa-plus"></i> Create Assessment</button>
+            </div>
+
+            <div class="table-card table-card-nopad">
+                <div class="table-header-row">
+                    <h3>Assessment List</h3>
+                </div>
+                <table id="assessments-table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Course</th>
+                            <th>Total Questions</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="assessments-list"></tbody>
+                </table>
+            </div>
+
+            <h3>Question Builder</h3>
+            <p id="qb-prompt">Click "Manage Questions" on an assessment above to start building.</p>
+            
+            <div class="question-builder" id="qb-container">
+                <div class="table-card">
+                    <div class="blue-section">
+                        <h4 id="qb-title">Add Question</h4>
+                        <input id="qb-question-title" type="text" placeholder="Question Title (e.g. What does HTML stand for?)">
+                        
+                        <select id="qb-question-type">
+                            <option value="" disabled selected>Select Question Type</option>
+                            <option value="Multiple Choice">Multiple Choice</option>
+                        </select>
+
+                        <div id="qb-mcq-container">
+                            <p class="qb-mcq-title">Add Options &amp; Select Correct Answer:</p>
+                            <div id="qb-options-list"></div>
+                            <button id="qb-add-option-btn" type="button" class="btn">+ Add Option</button>
+                        </div>
+
+                        <div class="qb-actions">
+                            <button id="qb-add-btn" class="btn-white">Save Question</button>
+                            <button id="qb-cancel-edit-btn" class="btn hidden">Cancel</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-card">
+                    <h3 id="qb-empty-state">No questions added yet.</h3>
+                    <ul id="qb-question-list"></ul>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div id="assessment-modal" class="modal-backdrop hidden">
+    <div class="modal">
+        <div class="modal-header">
+            <h3 id="modal-title">Create Assessment</h3>
+            <button id="close-modal" class="modal-close-btn">&times;</button>
+        </div>
+        <div class="field">
+            <label>Assessment Name</label>
+            <input id="assessment-name" type="text" placeholder="Enter assessment name...">
+        </div>
+        <div class="field">
+            <label>Link to Course</label>
+            <select id="assessment-course">
+                <option value="General">General (All Students)</option>
+            </select>
+            <input type="text" id="custom-assessment-course" class="hidden mt-1" placeholder="Enter custom course name">
+        </div>
+        <div class="field">
+            <label>Branch</label>
+            <select id="assessment-branch" disabled>
+                <option value="" disabled selected>Select Branch</option>
+            </select>
+            <input type="text" id="custom-assessment-branch" class="hidden mt-1" placeholder="Enter custom branch (optional)">
+        </div>
+        <div class="actions">
+            <button type="button" id="cancel-modal" class="btn">Cancel</button>
+            <button type="button" id="save-modal" class="btn primary">Save</button>
+        </div>
+    </div>
+</div>
+
+<script src="Chart.js"></script>
+<script src="Admin Scripts.js"></script>
+</body>
+</html>

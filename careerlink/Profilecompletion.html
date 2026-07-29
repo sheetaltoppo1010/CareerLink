@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Career Link | Complete Your Profile</title>
+    <meta name="description" content="Complete your Career Link profile to unlock a personalized career readiness experience.">
+    <link rel="icon" type="image/png" href="./images/Logo.png">
+    <link rel="stylesheet" href="Main Styles.css">
+</head>
+<body id="page-profile-setup">
+
+    <header>
+        <nav class="navbar">
+            <div class="logo" aria-disabled="true" title="You're mid-setup — finish or logout to leave this page">
+                <img src="./images/Logo.png" alt="Career Link Logo">
+                <span>Career Link</span>
+            </div>
+            <div class="nav-right">
+                <button class="register-btn" id="logoutBtn">Logout</button>
+            </div>
+        </nav>
+    </header>
+
+    <main class="register-container">
+        <section class="register-left-panel">
+            <header>
+                <h1>Welcome aboard, <span id="setup-welcome-name">Student</span> 🎉</h1>
+            </header>
+            <img src="./Images/Hero.png" alt="Career Link Profile Completion Illustration">
+        </section>
+
+        <section class="register-right-panel">
+            <article class="register-form-box completion-form-box">
+                <header>
+                    <h2>Complete Your Profile</h2>
+                    <p class="register-subtitle">Let's finish setting up your profile so recruiters and mentors get a clear picture of who you are. It only takes a minute — and you can always skip and complete it later.</p>
+                </header>
+
+                <div class="completion-pic-row">
+                    <div class="avatar-large" id="setup-pic-preview">ST</div>
+                    <div class="pic-info">
+                        <h4>Profile Picture</h4>
+                        <p>Optional — help people recognize you</p>
+                        <input type="file" id="setup-pic-upload" accept="image/*" class="hidden">
+                        <button type="button" class="btn primary" onclick="document.getElementById('setup-pic-upload').click()">Upload Photo</button>
+                    </div>
+                </div>
+
+                <h4 class="completion-section-title">Important Details <span class="required-tag">Required</span></h4>
+                <div class="register-form-group">
+                    <label for="setup-phone">Phone Number</label>
+                    <input type="tel" id="setup-phone" placeholder="e.g. 9876543210" maxlength="15">
+                </div>
+                <div class="completion-field-row">
+                    <div class="register-form-group">
+                        <label for="setup-dob">Date of Birth</label>
+                        <input type="date" id="setup-dob">
+                    </div>
+                    <div class="register-form-group">
+                        <label for="setup-gender">Gender</label>
+                        <select id="setup-gender">
+                            <option value="" disabled selected>Select</option>
+                            <option value="Female">Female</option>
+                            <option value="Male">Male</option>
+                            <option value="Other">Other</option>
+                            <option value="Prefer not to say">Prefer not to say</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="register-form-group">
+                    <label for="setup-location">City / Location</label>
+                    <input type="text" id="setup-location" placeholder="e.g. Patna, Bihar">
+                </div>
+
+                <h4 class="completion-section-title">Additional Information <span class="optional-tag">Optional</span></h4>
+                <div class="completion-field-row">
+                    <div class="register-form-group">
+                        <label for="setup-social">Social Link</label>
+                        <input type="url" id="setup-social" placeholder="e.g. linkedin.com/in/username, instagram.com/username, or your website">
+                    </div>
+                    <div class="register-form-group">
+                        <label for="setup-github">GitHub / Portfolio</label>
+                        <input type="url" id="setup-github" placeholder="github.com/username">
+                    </div>
+                </div>
+                <div class="register-form-group">
+                    <label for="setup-bio">Career Objective / About You</label>
+                    <textarea id="setup-bio" rows="4" placeholder="A short line about your career goals..."></textarea>
+                </div>
+                <div class="register-form-group">
+                    <label for="setup-skills-input">Skills</label>
+                    <div class="skills-input-box" id="skills-input-box">
+                        <span id="skills-tag-list"></span>
+                        <input type="text" id="setup-skills-input" placeholder="Type a skill and press Enter">
+                    </div>
+                </div>
+
+                <footer class="completion-actions">
+                    <button type="button" id="skip-setup-btn" class="btn setup-skip-btn">Skip for Now</button>
+                    <button type="button" id="complete-setup-btn" class="btn primary setup-complete-btn">Complete Profile &amp; Continue</button>
+                </footer>
+            </article>
+        </section>
+    </main>
+
+    <footer id="footer" class="auth-footer">
+        <div class="copyright">
+            <p>&copy; 2026 Career Link. All Rights Reserved.</p>
+        </div>
+    </footer>
+
+    <div id="setup-crop-modal" class="modal-backdrop hidden">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="crop-modal-title">Adjust Profile Picture</h3>
+                <button id="setup-close-crop-modal" class="modal-close-btn">&times;</button>
+            </div>
+            <div class="crop-area" id="setup-crop-area">
+                <canvas id="setup-crop-canvas" width="300" height="300"></canvas>
+                <div class="crop-circle-overlay"></div>
+            </div>
+            <div class="crop-controls">
+                <label for="setup-crop-zoom" class="crop-zoom-label">Zoom</label>
+                <input type="range" id="setup-crop-zoom" min="0.1" max="3" step="0.01" value="1">
+            </div>
+            <div class="actions">
+                <button type="button" id="setup-cancel-crop" class="btn">Cancel</button>
+                <button type="button" id="setup-confirm-crop" class="btn primary">Crop &amp; Save</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="Student Scripts.js"></script>
+</body>
+</html>
