@@ -17,7 +17,7 @@
 
     if (sessionUser) {
         if (sessionUser.role === 'student' && (isRegisterPage || isStudentLoginPage)) {
-            window.location.replace("Student Index.html");
+            window.location.replace(sessionUser.profileSetupDone ? "Student Index.html" : "Profilecompletion.html");
         } else if (sessionUser.role === 'admin' && isAdminLoginPage) {
             window.location.replace("Admin Index.html");
         }
@@ -129,17 +129,15 @@ function initRegistration() {
             const newUser = {
                 id: Date.now(), fullname, email, password,
                 registrationDate: Date.now(), role: "student", score: 0,
-                loginCount: 1, isFirstLogin: true, profileCompleted: false
+                loginCount: 0, isFirstLogin: true, profileCompleted: false, profileSetupDone: false
             };
             users.push(newUser);
 
             localStorage.setItem("users", JSON.stringify(users));
 
-            // Auto-login the new student so they can head straight into Profile Setup
-            sessionStorage.setItem("loggedInUser", JSON.stringify(newUser));
-
             form.reset();
-            window.location.replace("Profilecompletion.html");
+            alert("Account created successfully! Please log in to continue.");
+            window.location.replace("Main StudentLogin.html");
         });
     }
 }
@@ -191,7 +189,13 @@ function initStudentLogin() {
         if (rememberChk.checked) localStorage.setItem("rememberUser", JSON.stringify({ email }));
         else localStorage.removeItem("rememberUser");
 
-        window.location.replace("Student Index.html");
+        // First-time students (who haven't been through Profile Setup yet) go
+        // there first; everyone else goes straight to their dashboard.
+        if (!user.profileSetupDone) {
+            window.location.replace("Profilecompletion.html");
+        } else {
+            window.location.replace("Student Index.html");
+        }
     });
 }
 

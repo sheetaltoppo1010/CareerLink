@@ -118,6 +118,40 @@ document.addEventListener('DOMContentLoaded', () => {
         select.add(new Option('Other (Add New Custom Course)', 'Custom'));
     }
 
+    // Assessments must only ever be linked to a course that actually exists
+    // and is Active — no ad-hoc/custom course creation from this page.
+    // Options use the course's real id as the value (not its name).
+    function populateAvailableCoursesSelect(selectId) {
+        const select = document.getElementById(selectId);
+        if (!select) return;
+        const activeCourses = getDB('admin_courses').filter(c => c.status === 'Active');
+
+        select.innerHTML = '<option value="General">General (All Students)</option>';
+        if (activeCourses.length === 0) {
+            select.add(new Option('No active courses available', '', true, true));
+            select.options[select.options.length - 1].disabled = true;
+        } else {
+            activeCourses.forEach(c => select.add(new Option(c.name, c.id)));
+        }
+    }
+
+    // Branch options for an assessment come only from the branches already
+    // recorded on that specific course (if any) — never invented on the fly.
+    function populateAssessmentBranchSelect(courseId) {
+        const select = document.getElementById('assessment-branch');
+        if (!select) return;
+        select.innerHTML = '<option value="">All Branches</option>';
+
+        const course = getDB('admin_courses').find(c => c.id === courseId);
+        const branches = course?.branches || [];
+
+        if (!courseId || courseId === 'General' || branches.length === 0) {
+            select.disabled = true; return;
+        }
+        select.disabled = false;
+        branches.forEach(b => select.add(new Option(b, b)));
+    }
+
     function populateUniversalBranchSelect(courseName, selectId) {
         const select = document.getElementById(selectId);
         if (!select) return;
@@ -378,6 +412,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
         bindCustomSelects('student-course', 'custom-student-course', 'student-branch', 'custom-student-branch');
 
+        // A student's courses can come from two places: the single course an
+        // admin assigns on their profile (student.courseId), and any courses
+        // the student self-enrolled in from the Courses page (tracked under
+        // "student_courses_<id>" -> { "Course Name": "Enrolled" }). Combine
+        // both so the admin sees every course a student is actually taking.
+        function getStudentCourseNames(student, courses) {
+            const names = new Set();
+            const assignedName = courses.find(c => c.id === student.courseId)?.name;
+            if (assignedName) names.add(assignedName);
+
+            const enrollMap = JSON.parse(localStorage.getItem(`student_courses_${student.id}`) || '{}');
+            Object.keys(enrollMap).forEach(name => { if (enrollMap[name] === 'Enrolled') names.add(name); });
+
+            return [...names];
+        }
+
         function renderStudents() {
             if (!tableBody) return; tableBody.innerHTML = '';
             const users = getDB('users').filter(u => u.role === 'student'), courses = getDB('admin_courses');
@@ -391,13 +441,16 @@ document.addEventListener('DOMContentLoaded', () => {
   
             users.forEach(student => {
                 const displayName = student.fullname || 'Unnamed Student';
-                const initials = displayName.substring(0, 2).toUpperCase(), courseName = courses.find(c => c.id === student.courseId)?.name || 'Unassigned', score = student.score || 0; 
+                const initials = displayName.substring(0, 2).toUpperCase();
+                const courseNames = getStudentCourseNames(student, courses);
+                const courseName = courseNames.length ? courseNames.join(', ') : 'Unassigned';
+                const score = student.score || 0; 
                 const scoreClass = score > 75 ? 'score-high' : (score > 40 ? 'score-med' : 'score-low');
   
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
                     <td class="student-cell"><span class="student-avatar">${initials}</span>${displayName}</td>
-                    <td>${student.email || '-'}</td><td>${courseName}</td><td>${student.branch || '-'}</td>
+                    <td>${student.email || '-'}</td><td title="${courseName}">${courseName}</td><td>${student.branch || '-'}</td>
                     <td><span class="${scoreClass}">${score}%</span></td>
                     <td style="display: flex; gap: 8px;">
                         <button class="action-link-btn edit-color edit-btn" data-id="${student.id}">Edit</button>
@@ -643,7 +696,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // --- PAGE: ASSESSMENTS ---
     if (document.body.id === 'page-admin-assessments') {
         const tableBody = document.getElementById('assessments-list'), modal = document.getElementById('assessment-modal');
-        bindCustomSelects('assessment-course', 'custom-assessment-course', 'assessment-branch', 'custom-assessment-branch');
+        document.getElementById('assessment-course')?.addEventListener('change', (e) => populateAssessmentBranchSelect(e.target.value));
 
         let currentAssessmentId = null, currentAssEditId = null, currentQuestionEditIndex = null, optionUniqueId = 0;
         const qbType = document.getElementById('qb-question-type'), qbMcqCont = document.getElementById('qb-mcq-container'), qbOptsList = document.getElementById('qb-options-list');
@@ -724,10 +777,15 @@ document.addEventListener('DOMContentLoaded', () => {
             document.querySelectorAll('.edit-ass').forEach(btn => btn.addEventListener('click', e => {
                 currentAssEditId = parseInt(e.target.dataset.id); const ass = getDB('admin_assessments').find(a => a.id === currentAssEditId);
                 if (modal && ass) {
-                    populateUniversalCourseSelect('assessment-course', true);
+                    populateAvailableCoursesSelect('assessment-course');
                     document.getElementById('modal-title').textContent = "Edit Assessment"; document.getElementById('assessment-name').value = ass.name;
-                    const courseSelect = document.getElementById('assessment-course'); courseSelect.value = courses.find(c => c.id === ass.courseId)?.name || 'General'; courseSelect.dispatchEvent(new Event('change'));
-                    setTimeout(() => { if (ass.branch) document.getElementById('assessment-branch').value = ass.branch; }, 50);
+                    const courseSelect = document.getElementById('assessment-course');
+                    // If the assessment was linked to a course that's since been
+                    // deleted or made Inactive, fall back to General rather than
+                    // silently keeping a dangling reference.
+                    courseSelect.value = [...courseSelect.options].some(o => o.value === ass.courseId) ? ass.courseId : 'General';
+                    populateAssessmentBranchSelect(courseSelect.value);
+                    if (ass.branch) document.getElementById('assessment-branch').value = ass.branch;
                     modal.classList.remove('hidden');
                 }
             }));
@@ -770,27 +828,32 @@ document.addEventListener('DOMContentLoaded', () => {
         });
   
         document.getElementById('create-assessment')?.addEventListener('click', () => {
+            if (getDB('admin_courses').filter(c => c.status === 'Active').length === 0) {
+                showToast("No active courses yet — you can still create a General assessment, or add a course first.", "error");
+            }
             currentAssEditId = null; document.getElementById('modal-title').textContent = "Create Assessment";
-            populateUniversalCourseSelect('assessment-course', true); document.getElementById('assessment-name').value = '';
-            document.getElementById('assessment-course').value = 'General'; document.getElementById('assessment-course').dispatchEvent(new Event('change'));
+            populateAvailableCoursesSelect('assessment-course'); document.getElementById('assessment-name').value = '';
+            document.getElementById('assessment-course').value = 'General';
+            populateAssessmentBranchSelect('General');
             modal?.classList.remove('hidden');
         });
   
         ['close-modal', 'cancel-modal'].forEach(id => document.getElementById(id)?.addEventListener('click', () => modal.classList.add('hidden')));
   
         document.getElementById('save-modal')?.addEventListener('click', () => {
-            const name = document.getElementById('assessment-name').value.trim(), cSel = document.getElementById('assessment-course').value, bSel = document.getElementById('assessment-branch').value;
-            if (!name || !cSel) return showToast("Name & Course required.", "error");
-            
-            const isC = cSel === 'Custom', cVal = isC ? document.getElementById('custom-assessment-course').value.trim() : cSel;
-            const bVal = (isC || bSel === 'Custom') ? document.getElementById('custom-assessment-branch').value.trim() : (bSel || '');
-            if (!isC && cVal !== 'General' && !bVal) return showToast("Select Branch.", "error");
+            const name = document.getElementById('assessment-name').value.trim(), courseId = document.getElementById('assessment-course').value, bVal = document.getElementById('assessment-branch').value || '';
+            if (!name || !courseId) return showToast("Name & Course required.", "error");
+
+            // Belt-and-braces: refuse to save against anything that isn't
+            // General or a course id that's genuinely in the Active list right now.
+            const isValidCourse = courseId === 'General' || getDB('admin_courses').some(c => c.id === courseId && c.status === 'Active');
+            if (!isValidCourse) return showToast("Please select an available course.", "error");
   
             let assessments = getDB('admin_assessments');
             if (currentAssEditId) {
                 const idx = assessments.findIndex(a => a.id === currentAssEditId);
-                if (idx > -1) assessments[idx] = { ...assessments[idx], name, courseId: syncCourseToDB(cVal, bVal), branch: bVal };
-            } else { assessments.push({ id: Date.now(), name, courseId: syncCourseToDB(cVal, bVal), branch: bVal, status: "Active", questions: [], registrationDate: Date.now() }); }
+                if (idx > -1) assessments[idx] = { ...assessments[idx], name, courseId, branch: bVal };
+            } else { assessments.push({ id: Date.now(), name, courseId, branch: bVal, status: "Active", questions: [], registrationDate: Date.now() }); }
             saveDB('admin_assessments', assessments); modal.classList.add('hidden'); renderAssessments(); showToast("Saved.", "success");
         });
         renderAssessments();

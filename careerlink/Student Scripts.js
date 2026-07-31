@@ -111,11 +111,25 @@ document.addEventListener('DOMContentLoaded', () => {
     const allCourses = getDB('admin_courses');
     const allAssessments = getDB('admin_assessments');
     const myAttempts = getDB('student_attempts').filter(a => a.studentId === sessionUser.id);
-    
+
+    // A student can gain access to a course two ways: an admin can assign one
+    // directly on their profile (sessionUser.courseId), or the student can
+    // self-enroll from the Courses page (tracked per-student in
+    // "student_courses_<id>" -> { "Course Name": "Enrolled" }). Assessments
+    // must be visible either way, not just for admin-assigned students.
+    const myEnrollMap = JSON.parse(localStorage.getItem(`student_courses_${sessionUser.id}`) || '{}');
+    const myEnrolledCourseNames = Object.keys(myEnrollMap).filter(name => myEnrollMap[name] === 'Enrolled');
+
     const myAssessments = allAssessments.filter(ass => {
         if (!ass.courseId || ass.courseId === 'General') return true;
-        if (ass.courseId === sessionUser.courseId) return !ass.branch || ass.branch === sessionUser.branch;
-        return false;
+
+        const isAssignedCourse = ass.courseId === sessionUser.courseId;
+        const assCourseName = allCourses.find(c => c.id === ass.courseId)?.name;
+        const isSelfEnrolledCourse = assCourseName && myEnrolledCourseNames.includes(assCourseName);
+
+        if (!isAssignedCourse && !isSelfEnrolledCourse) return false;
+        // A branch-restricted assessment only applies to students in that branch.
+        return !ass.branch || ass.branch === sessionUser.branch;
     });
 
     function updateGlobalScore() {
@@ -230,7 +244,28 @@ document.addEventListener('DOMContentLoaded', () => {
         // dashboard/index page. The option to complete/edit personal details
         // now lives entirely on the Profile page itself (see below).
 
-        document.getElementById('dash-enrolled').textContent = allCourses.find(c => c.id === sessionUser.courseId)?.name || 'General';
+        // Enrolled courses (a student can be enrolled in more than one),
+        // sourced from the same per-student map used on the Courses page.
+        const enrollMap = JSON.parse(localStorage.getItem(`student_courses_${sessionUser.id}`) || '{}');
+        const enrolledCourses = allCourses.filter(c => enrollMap[c.name] === 'Enrolled');
+
+        document.getElementById('dash-enrolled-count').textContent = enrolledCourses.length;
+
+        const dashCoursesList = document.getElementById('dash-courses-list');
+        if (dashCoursesList) {
+            if (enrolledCourses.length === 0) {
+                dashCoursesList.innerHTML = `<tr><td colspan="4" class="empty-msg">You haven't enrolled in any courses yet. <a href="Student Courses.html">Browse courses</a></td></tr>`;
+            } else {
+                dashCoursesList.innerHTML = '';
+                enrolledCourses.forEach(c => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `<td><strong>${c.name}</strong></td><td>${c.category || '-'}</td><td>${c.difficulty || '-'}</td>
+                        <td><a href="Student Course Details.html?id=${encodeURIComponent(c.id)}" class="action-link-btn edit-color">View</a></td>`;
+                    dashCoursesList.appendChild(tr);
+                });
+            }
+        }
+
         document.getElementById('stat-total-ass').textContent = myAssessments.length;
         document.getElementById('stat-completed').textContent = myAttempts.length;
         document.getElementById('stat-score').textContent = (sessionUser.score || 0) + "%";
@@ -256,12 +291,22 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('prof-email').value = sessionUser.email;
         document.getElementById('prof-pass').value = sessionUser.password;
         
-        const cObj = allCourses.find(c => c.id === sessionUser.courseId);
-        document.getElementById('prof-course').value = cObj ? cObj.name : 'General';
-        document.getElementById('prof-branch').value = sessionUser.branch || 'N/A';
-
         const setProfPre = (id, val) => { const el = document.getElementById(id); if (el) el.value = val || ''; };
+        setProfPre('prof-qualification', sessionUser.qualification);
+        setProfPre('prof-qualification-other', sessionUser.qualificationOther);
+        setProfPre('prof-institution', sessionUser.institution);
         setProfPre('prof-phone', sessionUser.phone);
+
+        // Show/hide the "please specify" field based on whether "Other" is
+        // the currently selected qualification.
+        function syncQualificationOtherVisibility() {
+            const qualSel = document.getElementById('prof-qualification');
+            const otherWrap = document.getElementById('prof-qualification-other-wrap');
+            if (!qualSel || !otherWrap) return;
+            otherWrap.classList.toggle('hidden', qualSel.value !== 'Other');
+        }
+        syncQualificationOtherVisibility();
+        document.getElementById('prof-qualification')?.addEventListener('change', syncQualificationOtherVisibility);
         setProfPre('prof-dob', sessionUser.dob);
         setProfPre('prof-gender', sessionUser.gender);
         setProfPre('prof-location', sessionUser.location);
@@ -272,6 +317,23 @@ document.addEventListener('DOMContentLoaded', () => {
         setProfPre('prof-bio', sessionUser.bio);
 
         let profSkillsArr = Array.isArray(sessionUser.skills) ? [...sessionUser.skills] : [];
+
+        // --- MODULE: Enrolled Courses (read-only; sourced from the same
+        // per-student enrollment map used on the Courses page) ---
+        function renderProfEnrolledCourses() {
+            const wrap = document.getElementById('prof-enrolled-courses');
+            if (!wrap) return;
+            const enrollMap = JSON.parse(localStorage.getItem(`student_courses_${sessionUser.id}`) || '{}');
+            const enrolled = allCourses.filter(c => enrollMap[c.name] === 'Enrolled');
+            if (enrolled.length === 0) {
+                wrap.innerHTML = `<p class="empty-msg">Not enrolled in any courses yet. <a href="Student Courses.html">Browse courses</a></p>`;
+                return;
+            }
+            wrap.innerHTML = enrolled.map(c =>
+                `<a href="Student Course Details.html?id=${encodeURIComponent(c.id)}" class="status-pill success enrolled-course-pill">${c.name}</a>`
+            ).join('');
+        }
+        renderProfEnrolledCourses();
 
         // --- MODULE: Edit / Save Toggle ---
         // The profile page loads in read-only "view mode". Clicking "Edit
@@ -332,9 +394,9 @@ document.addEventListener('DOMContentLoaded', () => {
         renderProfilePicPreview();
 
         const profEditableFieldIds = [
-            'prof-name', 'prof-email', 'prof-pass', 'prof-phone', 'prof-dob',
-            'prof-gender', 'prof-location', 'prof-social', 'prof-github',
-            'prof-bio', 'prof-skills-input'
+            'prof-name', 'prof-email', 'prof-pass', 'prof-qualification', 'prof-qualification-other',
+            'prof-institution', 'prof-phone', 'prof-dob', 'prof-gender', 'prof-location',
+            'prof-social', 'prof-github', 'prof-bio', 'prof-skills-input'
         ];
         const editProfileBtn = document.getElementById('edit-profile-btn');
         const saveProfileBtn = document.getElementById('save-profile');
@@ -367,6 +429,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     name: document.getElementById('prof-name').value,
                     email: document.getElementById('prof-email').value,
                     pass: document.getElementById('prof-pass').value,
+                    qualification: document.getElementById('prof-qualification').value,
+                    qualificationOther: document.getElementById('prof-qualification-other').value,
+                    institution: document.getElementById('prof-institution').value,
                     phone: document.getElementById('prof-phone').value,
                     dob: document.getElementById('prof-dob').value,
                     gender: document.getElementById('prof-gender').value,
@@ -384,6 +449,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     document.getElementById('prof-name').value = profSnapshot.name;
                     document.getElementById('prof-email').value = profSnapshot.email;
                     document.getElementById('prof-pass').value = profSnapshot.pass;
+                    document.getElementById('prof-qualification').value = profSnapshot.qualification;
+                    document.getElementById('prof-qualification-other').value = profSnapshot.qualificationOther;
+                    document.getElementById('prof-institution').value = profSnapshot.institution;
                     document.getElementById('prof-phone').value = profSnapshot.phone;
                     document.getElementById('prof-dob').value = profSnapshot.dob;
                     document.getElementById('prof-gender').value = profSnapshot.gender;
@@ -394,6 +462,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     profSkillsArr = [...profSnapshot.skills];
                     uploadedPicBase64 = profSnapshot.pic;
                     renderProfilePicPreview();
+                    syncQualificationOtherVisibility();
                 }
                 setProfileEditMode(false);
             }
@@ -482,6 +551,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (!newName || !newEmail || !newPass) return showToast("Fields cannot be empty.", "error");
 
+            const qualification = document.getElementById('prof-qualification')?.value || '';
+            let qualificationOther = document.getElementById('prof-qualification-other')?.value.trim() || '';
+            if (qualification !== 'Other') qualificationOther = '';
+            const institution = document.getElementById('prof-institution')?.value.trim() || '';
             const phone = document.getElementById('prof-phone')?.value.trim() || '';
             const dob = document.getElementById('prof-dob')?.value || '';
             const gender = document.getElementById('prof-gender')?.value || '';
@@ -492,6 +565,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (phone && !/^[0-9]{7,15}$/.test(phone.replace(/[\s+\-()]/g, ''))) {
                 return showToast("Please enter a valid phone number.", "error");
+            }
+            if (qualification === 'Other' && !qualificationOther) {
+                return showToast("Please specify your qualification.", "error");
             }
 
             let users = getDB('users');
@@ -504,6 +580,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const isNowComplete = !!(phone && dob && gender);
                 Object.assign(users[idx], {
                     fullname: newName, email: newEmail, password: newPass, profilePic: uploadedPicBase64,
+                    qualification, qualificationOther, institution,
                     phone, dob, gender, location, social, github, bio,
                     skills: profSkillsArr,
                     profileCompleted: isNowComplete,
@@ -869,6 +946,46 @@ document.addEventListener('DOMContentLoaded', () => {
                 } else {
                     pdfRow.classList.add('hidden');
                 }
+
+                renderRelatedAssessments();
+            }
+
+            // Surface any assessment(s) an admin has linked to this specific
+            // course, so a student can jump straight from the course page
+            // into taking it instead of having to go find it on the
+            // Assessments page themselves.
+            function renderRelatedAssessments() {
+                const assessCard = document.getElementById('cd-assessments');
+                const assessBody = document.getElementById('cd-assessments-tbody');
+                if (!assessCard || !assessBody) return;
+
+                const isEnrolled = (getEnrollMap()[course.name] || 'Not Enrolled') === 'Enrolled';
+                // Only course-specific assessments belong here (a "General"
+                // assessment isn't tied to any one course), and only once
+                // enrolled, matching the same access rule the Assessments
+                // page already uses.
+                const related = isEnrolled ? myAssessments.filter(a => a.courseId === course.id) : [];
+
+                if (related.length === 0) {
+                    assessCard.classList.add('hidden');
+                    return;
+                }
+
+                assessCard.classList.remove('hidden');
+                assessBody.innerHTML = '';
+                related.forEach(ass => {
+                    const totalQs = ass.questions?.length || 0;
+                    const pastAttempt = myAttempts.find(a => a.assessmentId === ass.id);
+                    const statusHtml = pastAttempt
+                        ? `<span class="status-pill success">Completed (${pastAttempt.score}/${pastAttempt.total})</span>`
+                        : `<span class="status-pill warning">Pending</span>`;
+                    const btnHtml = pastAttempt
+                        ? `<a href="Student Assessments.html" class="btn">View Results</a>`
+                        : `<a href="Student Assessments.html?assessmentId=${ass.id}" class="btn primary">Start Assessment</a>`;
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `<td><strong>${ass.name}</strong></td><td>${totalQs}</td><td>${statusHtml}</td><td>${btnHtml}</td>`;
+                    assessBody.appendChild(tr);
+                });
             }
 
             actionBtn?.addEventListener('click', () => {
@@ -894,18 +1011,64 @@ document.addEventListener('DOMContentLoaded', () => {
         const modal = document.getElementById('quiz-modal');
         let currentQuizId = null;
 
+        // Each assessment links to a course (or "General"). Look the course
+        // up so we can show/filter/sort by its name and difficulty level.
+        function courseFor(ass) {
+            if (!ass.courseId || ass.courseId === 'General') return null;
+            return allCourses.find(c => c.id === ass.courseId) || null;
+        }
+
+        const courseFilter = document.getElementById('assessment-course-filter');
+        const difficultyFilter = document.getElementById('assessment-difficulty-filter');
+        let assFilters = { course: 'All', difficulty: 'All' };
+
+        // Populate the course dropdown with only the courses that actually
+        // have an assessment the student can see (plus "General" if present).
+        if (courseFilter) {
+            const courseNames = [...new Set(myAssessments.map(ass => {
+                const c = courseFor(ass);
+                return c ? c.name : (ass.courseId === 'General' ? 'General' : null);
+            }).filter(Boolean))].sort();
+            courseNames.forEach(name => courseFilter.add(new Option(name, name)));
+        }
+
         function renderAssessments() {
             if (!tbody) return; tbody.innerHTML = '';
-            if (myAssessments.length === 0) return tbody.innerHTML = '<tr><td colspan="4" class="empty-msg">No pending assessments.</td></tr>';
+            if (myAssessments.length === 0) return tbody.innerHTML = '<tr><td colspan="6" class="empty-msg">No pending assessments.</td></tr>';
 
-            myAssessments.forEach(ass => {
+            const difficultyRank = { 'Beginner': 0, 'Intermediate': 1, 'Advanced': 2 };
+
+            const filtered = myAssessments.filter(ass => {
+                const c = courseFor(ass);
+                const courseName = c ? c.name : (ass.courseId === 'General' ? 'General' : 'General');
+                const difficulty = c?.difficulty || 'Beginner';
+                const matchesCourse = assFilters.course === 'All' || courseName === assFilters.course;
+                const matchesDifficulty = assFilters.difficulty === 'All' || difficulty === assFilters.difficulty;
+                return matchesCourse && matchesDifficulty;
+            });
+
+            // Sort by course name first, then by difficulty level (Beginner -> Advanced).
+            const sorted = [...filtered].sort((a, b) => {
+                const cA = courseFor(a), cB = courseFor(b);
+                const nameA = cA ? cA.name : 'General', nameB = cB ? cB.name : 'General';
+                if (nameA !== nameB) return nameA.localeCompare(nameB);
+                const rankA = difficultyRank[cA?.difficulty] ?? 0, rankB = difficultyRank[cB?.difficulty] ?? 0;
+                return rankA - rankB;
+            });
+
+            if (sorted.length === 0) return tbody.innerHTML = '<tr><td colspan="6" class="empty-msg">No assessments match your filters.</td></tr>';
+
+            sorted.forEach(ass => {
+                const c = courseFor(ass);
+                const courseName = c ? c.name : (ass.courseId === 'General' ? 'General' : 'General');
+                const difficulty = c?.difficulty || '-';
                 const totalQs = ass.questions?.length || 0;
                 const pastAttempt = myAttempts.find(a => a.assessmentId === ass.id);
                 const statusHtml = pastAttempt ? `<span class="status-pill success">Completed (${pastAttempt.score}/${pastAttempt.total})</span>` : `<span class="status-pill warning">Pending</span>`;
                 const btnHtml = pastAttempt ? `<button class="btn" disabled>Done</button>` : `<button class="btn primary start-quiz-btn" data-id="${ass.id}">Start</button>`;
 
                 const tr = document.createElement('tr');
-                tr.innerHTML = `<td><strong>${ass.name}</strong></td><td>${totalQs}</td><td>${statusHtml}</td><td>${btnHtml}</td>`;
+                tr.innerHTML = `<td><strong>${ass.name}</strong></td><td>${courseName}</td><td>${difficulty}</td><td>${totalQs}</td><td>${statusHtml}</td><td>${btnHtml}</td>`;
                 tbody.appendChild(tr);
             });
 
@@ -914,6 +1077,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 startQuiz(currentQuizId);
             }));
         }
+
+        courseFilter?.addEventListener('change', e => { assFilters.course = e.target.value; renderAssessments(); });
+        difficultyFilter?.addEventListener('change', e => { assFilters.difficulty = e.target.value; renderAssessments(); });
 
         function startQuiz(id) {
             const assessment = myAssessments.find(a => a.id === id);
@@ -974,6 +1140,22 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         renderAssessments();
+
+        // If we arrived here via a "Start Assessment" link from a course
+        // page (Student Assessments.html?assessmentId=123), jump straight
+        // into that assessment instead of making the student find it again.
+        const linkedAssessmentId = parseInt(new URLSearchParams(window.location.search).get('assessmentId'));
+        if (!isNaN(linkedAssessmentId)) {
+            const alreadyDone = myAttempts.find(a => a.assessmentId === linkedAssessmentId);
+            const target = myAssessments.find(a => a.id === linkedAssessmentId);
+            if (target && !alreadyDone) {
+                currentQuizId = linkedAssessmentId;
+                startQuiz(linkedAssessmentId);
+            } else {
+                document.querySelector(`.start-quiz-btn[data-id="${linkedAssessmentId}"]`)
+                    ?.closest('tr')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }
     }
 
     // --- PAGE: RESULTS ---
@@ -993,6 +1175,21 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
             }
         }
+
+        document.getElementById('download-results-btn')?.addEventListener('click', () => {
+            if (myAttempts.length === 0) return showToast("No results to download.", "error");
+
+            const rows = [...myAttempts].reverse().map(att => {
+                const percentage = Math.round((att.score / att.total) * 100);
+                return `"${att.assessmentName}","${att.score} / ${att.total}","${percentage}%","${new Date(att.date).toLocaleDateString()}"`;
+            });
+            const csvString = "data:text/csv;charset=utf-8,Assessment,Score,Percentage,Date\n" + rows.join('\n');
+            const link = document.createElement("a");
+            link.href = encodeURI(csvString);
+            link.download = `${sessionUser.fullname || 'Student'}_Results.csv`;
+            link.click();
+            showToast("Results downloaded.", "success");
+        });
     }
 
     // --- PAGE: PROGRESS / REPORTS ---

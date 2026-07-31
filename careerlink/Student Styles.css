@@ -199,6 +199,9 @@ table td { padding: 16px 20px; border-bottom: 1px solid var(--line); color: var(
 .required-tag, .optional-tag { display: inline-block; font-size: 10px; font-weight: 700; text-transform: uppercase; padding: 3px 9px; border-radius: var(--radius-pill); margin-left: 8px; vertical-align: middle; letter-spacing: 0.3px; }
 .required-tag { background: #FEF3C7; color: var(--accent-amber); }
 .optional-tag { background: var(--primary-light); color: var(--primary); }
+.enrolled-courses-list { display: flex; flex-wrap: wrap; gap: 10px; }
+.enrolled-course-pill { text-decoration: none; }
+.enrolled-courses-list .empty-msg { margin: 0; }
 
 /* --- SKILLS TAG INPUT --- */
 .skills-input-box { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); }

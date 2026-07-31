@@ -56,9 +56,22 @@
     <div class="main-wrapper">
         <main class="main">
             <div class="table-card">
-                <div class="table-header-row"><h3 class="table-title">Available Assessments</h3></div>
+                <div class="table-header-row">
+                    <h3 class="table-title">Available Assessments</h3>
+                    <div class="filters" style="margin-bottom: 0;">
+                        <select id="assessment-course-filter">
+                            <option value="All">All Courses</option>
+                        </select>
+                        <select id="assessment-difficulty-filter">
+                            <option value="All">All Difficulty</option>
+                            <option>Beginner</option>
+                            <option>Intermediate</option>
+                            <option>Advanced</option>
+                        </select>
+                    </div>
+                </div>
                 <table>
-                    <thead><tr><th>Name</th><th>Questions</th><th>Status</th><th>Action</th></tr></thead>
+                    <thead><tr><th>Name</th><th>Course</th><th>Difficulty</th><th>Questions</th><th>Status</th><th>Action</th></tr></thead>
                     <tbody id="assessments-tbody"></tbody>
                 </table>
             </div>

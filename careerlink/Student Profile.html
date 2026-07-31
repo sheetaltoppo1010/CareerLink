@@ -72,9 +72,28 @@
                 </div>
                 <div class="profile-right">
                     <div class="card">
-                        <h4 class="card-section-title">Academic Details</h4>
-                        <div class="field"><label>Assigned Course</label><input type="text" id="prof-course" disabled></div>
-                        <div class="field"><label>Assigned Branch</label><input type="text" id="prof-branch" disabled></div>
+                        <h4 class="card-section-title">Academic Qualification</h4>
+                        <div class="field">
+                            <label>Highest Qualification</label>
+                            <select id="prof-qualification" disabled>
+                                <option value="" disabled selected>Select</option>
+                                <option value="High School">High School</option>
+                                <option value="Diploma">Diploma</option>
+                                <option value="Bachelor's Degree">Bachelor's Degree</option>
+                                <option value="Master's Degree">Master's Degree</option>
+                                <option value="PhD">PhD</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                        <div class="field hidden" id="prof-qualification-other-wrap">
+                            <label>Please Specify Qualification</label>
+                            <input type="text" id="prof-qualification-other" placeholder="e.g. Certificate Course" disabled>
+                        </div>
+                        <div class="field"><label>Institution / College</label><input type="text" id="prof-institution" placeholder="e.g. XYZ University" disabled></div>
+                    </div>
+                    <div class="card">
+                        <h4 class="card-section-title">Enrolled Courses</h4>
+                        <div id="prof-enrolled-courses" class="enrolled-courses-list"></div>
                     </div>
                     <div class="card">
                         <h4 class="card-section-title">Additional Details <span class="required-tag">Required</span></h4>

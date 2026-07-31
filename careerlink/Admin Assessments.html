@@ -129,14 +129,13 @@
             <select id="assessment-course">
                 <option value="General">General (All Students)</option>
             </select>
-            <input type="text" id="custom-assessment-course" class="hidden mt-1" placeholder="Enter custom course name">
+            <span class="upload-hint" id="assessment-course-hint">Only active courses can be linked. <a href="Admin Courses.html">Add a course</a> first if yours isn't listed.</span>
         </div>
         <div class="field">
-            <label>Branch</label>
+            <label>Branch <span class="optional-tag">Optional</span></label>
             <select id="assessment-branch" disabled>
-                <option value="" disabled selected>Select Branch</option>
+                <option value="">All Branches</option>
             </select>
-            <input type="text" id="custom-assessment-branch" class="hidden mt-1" placeholder="Enter custom branch (optional)">
         </div>
         <div class="actions">
             <button type="button" id="cancel-modal" class="btn">Cancel</button>
