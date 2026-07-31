@@ -45,7 +45,8 @@ document.addEventListener('DOMContentLoaded', () => {
       'fa-print': '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="currentColor"><path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"/></svg>',
       'fa-magnifying-glass': '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 14z"/></svg>',
       'fa-plus': '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>',
-      'fa-bars': '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="currentColor"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>'
+      'fa-bars': '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="currentColor"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>',
+      'fa-image': '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="currentColor"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>'
     };
     
     document.querySelectorAll('i[class^="fa-"]').forEach(i => {
@@ -474,42 +475,117 @@ document.addEventListener('DOMContentLoaded', () => {
     if (document.body.id === 'page-admin-courses') {
         const tableBody = document.getElementById('courses-tbody');
         const courseModal = document.getElementById('course-modal');
+        const courseSearchInput = document.getElementById('course-search-page');
         let currentCourseEditId = null;
+        let pendingCourseImage = null;
+        let pendingCoursePdf = null;
+        let pendingCoursePdfName = null;
+        let courseSearchQuery = '';
 
-        bindCustomSelects('course-name-select', 'custom-course-input', 'course-branches-select', 'custom-branch-input');
-        
-        function renderExistingBranches(course) {
-            const list = document.getElementById('existing-branches-list'); if (!list) return;
-            if (!course?.branches?.length) return list.innerHTML = '<span class="empty-msg">No branches yet.</span>';
-            list.innerHTML = '';
-            course.branches.forEach(branch => {
-                const tag = document.createElement('span'); tag.className = 'existing-branch-tag';
-                tag.innerHTML = `${branch} <button class="del-branch-icon" data-branch="${branch}">&times;</button>`;
-                list.appendChild(tag);
-            });
-            document.querySelectorAll('.del-branch-icon').forEach(btn => btn.addEventListener('click', e => {
-                if(confirm(`Remove '${e.target.dataset.branch}'?`)) {
-                    let courses = getDB('admin_courses');
-                    let idx = courses.findIndex(c => c.id === course.id);
-                    if (idx > -1) {
-                        courses[idx].branches = courses[idx].branches.filter(b => b !== e.target.dataset.branch);
-                        saveDB('admin_courses', courses); course.branches = courses[idx].branches;
-                        renderExistingBranches(course); renderCourses(); showToast("Branch removed.", "success");
-                    }
+        // Per-student course enrollment (set from the Student Courses page) is
+        // stored under this key, scoped to each student's id, e.g. "student_courses_12345".
+        function studentCoursesKey(studentId) { return `student_courses_${studentId}`; }
+        function enrolledCountFor(courseName) {
+            return getDB('users').filter(u => u.role === 'student').filter(u => {
+                const map = JSON.parse(localStorage.getItem(studentCoursesKey(u.id)) || '{}');
+                return !!map[courseName];
+            }).length;
+        }
+        // Renames a course's key inside every student's enrollment map so editing
+        // a course's name doesn't silently disconnect existing enrollments.
+        function migrateStudentCourseKey(oldName, newName) {
+            if (oldName === newName) return;
+            getDB('users').filter(u => u.role === 'student').forEach(s => {
+                const key = studentCoursesKey(s.id);
+                const map = JSON.parse(localStorage.getItem(key) || '{}');
+                if (map[oldName] !== undefined) {
+                    map[newName] = map[oldName];
+                    delete map[oldName];
+                    saveDB(key, map);
                 }
-            }));
+            });
+        }
+
+        function renderImagePreview(src) {
+            const preview = document.getElementById('course-image-preview');
+            if (!preview) return;
+            preview.innerHTML = src ? `<img src="${src}" alt="Course preview">` : (offlineIcons['fa-image'] || '');
+        }
+
+        function renderPdfPreview() {
+            const preview = document.getElementById('course-pdf-preview');
+            const removeBtn = document.getElementById('remove-course-pdf');
+            if (!preview) return;
+            if (pendingCoursePdf) {
+                preview.innerHTML = `<span class="course-pdf-filename" title="${pendingCoursePdfName}">${offlineIcons['fa-file-circle-check'] || ''} ${pendingCoursePdfName}</span>`;
+                removeBtn?.classList.remove('hidden');
+            } else {
+                preview.innerHTML = offlineIcons['fa-file-circle-check'] || '';
+                removeBtn?.classList.add('hidden');
+            }
+        }
+
+        document.getElementById('course-image-input')?.addEventListener('change', (e) => {
+            const file = e.target.files[0]; if (!file) return;
+            if (file.size > 2 * 1024 * 1024) { showToast("Image must be under 2MB.", "error"); e.target.value = ''; return; }
+            const reader = new FileReader();
+            reader.onload = (ev) => { pendingCourseImage = ev.target.result; renderImagePreview(pendingCourseImage); };
+            reader.readAsDataURL(file);
+        });
+
+        document.getElementById('course-pdf-input')?.addEventListener('change', (e) => {
+            const file = e.target.files[0]; if (!file) return;
+            if (file.type !== 'application/pdf') { showToast("Only PDF files are allowed.", "error"); e.target.value = ''; return; }
+            if (file.size > 5 * 1024 * 1024) { showToast("PDF must be under 5MB.", "error"); e.target.value = ''; return; }
+            const reader = new FileReader();
+            reader.onload = (ev) => { pendingCoursePdf = ev.target.result; pendingCoursePdfName = file.name; renderPdfPreview(); };
+            reader.readAsDataURL(file);
+        });
+
+        document.getElementById('remove-course-pdf')?.addEventListener('click', () => {
+            pendingCoursePdf = null; pendingCoursePdfName = null;
+            document.getElementById('course-pdf-input').value = '';
+            renderPdfPreview();
+        });
+
+        function openCourseModal(course) {
+            currentCourseEditId = course ? course.id : null;
+            pendingCourseImage = course ? (course.image || null) : null;
+            pendingCoursePdf = course ? (course.pdf || null) : null;
+            pendingCoursePdfName = course ? (course.pdfName || null) : null;
+            document.getElementById('course-modal-title').textContent = course ? "Edit Course" : "Add Course";
+            document.getElementById('course-name-input').value = course?.name || '';
+            document.getElementById('course-category-input').value = course?.category || '';
+            document.getElementById('course-difficulty-input').value = course?.difficulty || 'Beginner';
+            document.getElementById('course-instructor-input').value = course?.instructor || '';
+            document.getElementById('course-duration-input').value = course?.duration || '';
+            document.getElementById('course-description-input').value = course?.description || '';
+            document.getElementById('course-status-input').value = course?.status || 'Active';
+            document.getElementById('course-image-input').value = '';
+            document.getElementById('course-pdf-input').value = '';
+            renderImagePreview(pendingCourseImage);
+            renderPdfPreview();
+            courseModal.classList.remove('hidden');
         }
 
         function renderCourses() {
-            if(!tableBody) return; tableBody.innerHTML = '';
-            const courses = getDB('admin_courses'), users = getDB('users');
-            if (!courses.length) return tableBody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding: 20px;">No courses.</td></tr>';
-  
+            if (!tableBody) return; tableBody.innerHTML = '';
+            let courses = getDB('admin_courses');
+            const q = courseSearchQuery.trim().toLowerCase();
+            if (q) courses = courses.filter(c => c.name.toLowerCase().includes(q) || (c.category || '').toLowerCase().includes(q));
+
+            if (!courses.length) return tableBody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 20px;">No courses found.</td></tr>';
+
             courses.forEach(course => {
                 const tr = document.createElement('tr');
-                tr.innerHTML = `<td><strong>${course.name}</strong></td><td>${course.branches?.length ? course.branches.join(', ') : '-'}</td>
-                    <td>${users.filter(u => u.courseId === course.id).length} Students</td>
-                    <td><span class="status-pill ${course.status === 'Active' ? 'active' : ''}">${course.status}</span></td>
+                const thumb = course.image
+                    ? `<img src="${course.image}" alt="${course.name}" class="course-thumb">`
+                    : `<span class="course-thumb course-thumb-placeholder">${offlineIcons['fa-image'] || ''}</span>`;
+                tr.innerHTML = `<td><div class="course-name-cell">${thumb}<strong>${course.name}</strong></div></td>
+                    <td>${course.category || '-'}</td>
+                    <td>${course.difficulty || '-'}</td>
+                    <td>${enrolledCountFor(course.name)} Students</td>
+                    <td><span class="status-pill ${course.status === 'Active' ? 'active' : ''}">${course.status || 'Active'}</span></td>
                     <td style="display: flex; gap: 8px;">
                         <button class="action-link-btn edit-color edit-course" data-id="${course.id}">Edit</button>
                         <button class="action-link-btn del-color del-course" data-id="${course.id}">Del</button>
@@ -518,67 +594,49 @@ document.addEventListener('DOMContentLoaded', () => {
             });
 
             document.querySelectorAll('.edit-course').forEach(btn => btn.addEventListener('click', e => {
-                currentCourseEditId = e.target.dataset.id; 
-                const course = getDB('admin_courses').find(c => c.id === currentCourseEditId);
-                
-                if (course && courseModal) {
-                    populateUniversalCourseSelect('course-name-select');
-                    document.getElementById('course-modal-title').textContent = "Edit Course & Branches";
-                    
-                    const courseSelect = document.getElementById('course-name-select');
-                    const optionExists = Array.from(courseSelect.options).some(opt => opt.value === course.name);
-                    
-                    if (optionExists) {
-                        courseSelect.value = course.name;
-                        document.getElementById('custom-course-input').value = ""; 
-                    } else {
-                        courseSelect.value = 'Custom';
-                        document.getElementById('custom-course-input').value = course.name;
-                    }
-                    
-                    courseSelect.dispatchEvent(new Event('change'));
-                    document.getElementById('existing-branches-wrapper')?.classList.remove('hidden');
-                    renderExistingBranches(course); 
-                    courseModal.classList.remove('hidden');
-                }
+                const course = getDB('admin_courses').find(c => c.id === e.target.dataset.id);
+                if (course) openCourseModal(course);
             }));
-  
+
             document.querySelectorAll('.del-course').forEach(btn => btn.addEventListener('click', e => {
-                if(confirm("Are you sure you want to delete this course? This action cannot be undone.")) { 
-                    saveDB('admin_courses', getDB('admin_courses').filter(c => c.id !== e.target.dataset.id)); 
-                    showToast("Deleted.", "success"); renderCourses(); 
+                if (confirm("Are you sure you want to delete this course? This action cannot be undone.")) {
+                    saveDB('admin_courses', getDB('admin_courses').filter(c => c.id !== e.target.dataset.id));
+                    showToast("Deleted.", "success"); renderCourses();
                 }
             }));
         }
 
-        document.getElementById('open-course-modal')?.addEventListener('click', () => {
-            currentCourseEditId = null; document.getElementById('course-modal-title').textContent = "Add Course / Branch";
-            populateUniversalCourseSelect('course-name-select');
-            document.getElementById('existing-branches-wrapper')?.classList.add('hidden');
-            if(courseModal) courseModal.classList.remove('hidden');
-        });
-
+        document.getElementById('open-course-modal')?.addEventListener('click', () => openCourseModal(null));
         ['close-course-modal', 'cancel-course-modal'].forEach(id => document.getElementById(id)?.addEventListener('click', () => courseModal.classList.add('hidden')));
 
+        courseSearchInput?.addEventListener('input', (e) => { courseSearchQuery = e.target.value; renderCourses(); });
+
         document.getElementById('save-course-modal')?.addEventListener('click', () => {
-            const courseSelect = document.getElementById('course-name-select'), customCourse = document.getElementById('custom-course-input');
-            const branchSelect = document.getElementById('course-branches-select'), customBranch = document.getElementById('custom-branch-input');
-            const isCustom = courseSelect.value === 'Custom', name = isCustom ? customCourse.value.trim() : courseSelect.value;
-            const branchToAdd = (isCustom || branchSelect.value === 'Custom') ? customBranch.value.trim() : (branchSelect.value || '');
+            const name = document.getElementById('course-name-input').value.trim();
+            const category = document.getElementById('course-category-input').value.trim();
+            const difficulty = document.getElementById('course-difficulty-input').value;
+            const instructor = document.getElementById('course-instructor-input').value.trim();
+            const duration = document.getElementById('course-duration-input').value.trim();
+            const description = document.getElementById('course-description-input').value.trim();
+            const status = document.getElementById('course-status-input').value;
 
-            if (!name) return showToast("Course Name required!", "error");
-            if (!currentCourseEditId && !isCustom && !branchToAdd && name !== 'General') return showToast("Select a Branch!", "error");
+            if (!name || !category) return showToast("Course Name and Category are required!", "error");
 
-            let courses = getDB('admin_courses'), existingCourseIndex = currentCourseEditId ? courses.findIndex(c => c.id === currentCourseEditId) : courses.findIndex(c => c.name.toLowerCase() === name.toLowerCase());
-
-            if (existingCourseIndex > -1) {
-                courses[existingCourseIndex].name = name;
-                if (branchToAdd && !courses[existingCourseIndex].branches.includes(branchToAdd)) courses[existingCourseIndex].branches.push(branchToAdd);
+            let courses = getDB('admin_courses');
+            if (currentCourseEditId) {
+                const idx = courses.findIndex(c => c.id === currentCourseEditId);
+                if (idx > -1) {
+                    const oldName = courses[idx].name;
+                    courses[idx] = { ...courses[idx], name, category, difficulty, instructor, duration, description, status, image: pendingCourseImage || courses[idx].image || null, pdf: pendingCoursePdf || null, pdfName: pendingCoursePdf ? pendingCoursePdfName : null };
+                    if (oldName !== name) migrateStudentCourseKey(oldName, name);
+                }
             } else {
-                courses.push({ id: 'c_' + Date.now(), name, status: "Active", branches: branchToAdd ? [branchToAdd] : [] });
+                if (courses.some(c => c.name.toLowerCase() === name.toLowerCase())) return showToast("A course with this name already exists.", "error");
+                courses.push({ id: 'c_' + Date.now(), name, category, difficulty, instructor, duration, description, status, image: pendingCourseImage || null, pdf: pendingCoursePdf || null, pdfName: pendingCoursePdf ? pendingCoursePdfName : null, createdAt: Date.now() });
             }
             saveDB('admin_courses', courses); courseModal.classList.add('hidden'); renderCourses(); showToast("Saved.", "success");
         });
+
         renderCourses();
     }
   

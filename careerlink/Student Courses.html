@@ -52,25 +52,28 @@
     </aside>
     <div class="main-wrapper">
         <main class="main">
-            <!-- Table 1: Their Enrolled Course -->
-            <div class="table-card">
-                <div class="table-header-row"><h3 class="table-title">Enrollment Details</h3></div>
-                <table>
-                    <thead><tr><th>Course Name</th><th>Branch</th><th>Cohort Size</th><th>Status</th></tr></thead>
-                    <tbody id="my-course-tbody"></tbody>
-                </table>
+            <div class="filters">
+                <div class="date-picker course-search-wrapper">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input id="course-search" type="text" placeholder="Search courses..." class="student-search-input">
+                </div>
+                <select id="course-category-filter">
+                    <option value="All">All Categories</option>
+                </select>
+                <select id="course-difficulty-filter">
+                    <option value="All">All Difficulty</option>
+                    <option>Beginner</option>
+                    <option>Intermediate</option>
+                    <option>Advanced</option>
+                </select>
             </div>
-            <!-- Table 2: All Other Courses -->
-            <div class="table-card">
-                <div class="table-header-row"><h3 class="table-title">Explore Other Courses</h3></div>
-                <table>
-                    <thead><tr><th>Course Name</th><th>Branches</th><th>Status</th></tr></thead>
-                    <tbody id="all-courses-tbody"></tbody>
-                </table>
-            </div>
+
+            <section class="course-grid" id="course-grid"></section>
+            <p class="empty-msg hidden" id="course-empty-state">No courses match your filters right now. Try clearing filters, or check back soon.</p>
         </main>
     </div>
 </div>
+
 <script src="Student Scripts.js"></script>
 </body>
 </html>

@@ -53,34 +53,6 @@ function initPublicDatabase() {
     }
 }
 
-const branchPresets = {
-    'BTech': ['Computer Science', 'Civil Engineering', 'Mechanical Engineering', 'Information Technology', 'Electrical Engineering'],
-    'BBA': ['Human Resource', 'Marketing', 'Finance'],
-    'BCA': ['Software Development', 'Data Analytics', 'Web Development'],
-    'MBA': ['Business Analytics', 'Finance', 'Human Resource', 'Marketing'],
-    'MCA': ['Cyber Security', 'Data Science', 'Artificial Intelligence']
-};
-
-function syncCourseToDB(courseName, branchName) {
-    if (!courseName || courseName === 'General') return 'General';
-    
-    let courses = JSON.parse(localStorage.getItem('admin_courses')) || [];
-    let course = courses.find(c => c.name.toLowerCase() === courseName.toLowerCase());
-    
-    if (!course) {
-        course = { id: 'c_' + Date.now(), name: courseName, status: "Active", branches: [] };
-        if (branchName) course.branches.push(branchName);
-        courses.push(course);
-        localStorage.setItem('admin_courses', JSON.stringify(courses));
-    } else {
-        if (branchName && !course.branches.includes(branchName)) {
-            course.branches.push(branchName);
-            localStorage.setItem('admin_courses', JSON.stringify(courses));
-        }
-    }
-    return course.id;
-}
-
 // --- MODULE: General Navigation & Stats ---
 function initNavigation() {
     const attachNav = (id, url) => {
@@ -118,64 +90,11 @@ function initDynamicStats() {
 }
 
 // --- MODULE: Registration Validation & Creation ---
-function populateCourseSelect(selectId) {
-    const select = document.getElementById(selectId);
-    if (!select) return;
-    select.innerHTML = '<option value="" disabled selected>Select Course</option>';
-    
-    let courses = JSON.parse(localStorage.getItem('admin_courses')) || [];
-    let allCourseNames = [...new Set([...Object.keys(branchPresets), ...courses.map(c => c.name)])];
-    
-    allCourseNames.forEach(name => {
-        select.add(new Option(name, name));
-    });
-    select.add(new Option('Other (Add New Custom Course)', 'Custom'));
-}
-
-function populateBranchSelect(courseName, selectId) {
-    const select = document.getElementById(selectId);
-    if (!select) return;
-    select.innerHTML = '<option value="" disabled selected>Select Branch</option>';
-    
-    if (!courseName || courseName === 'Custom') {
-        select.disabled = true;
-        return;
-    }
-
-    let courses = JSON.parse(localStorage.getItem('admin_courses')) || [];
-    let dbCourse = courses.find(c => c.name.toLowerCase() === courseName.toLowerCase());
-    
-    let availableBranches = branchPresets[courseName] || [];
-    if (dbCourse && dbCourse.branches) availableBranches = [...new Set([...availableBranches, ...dbCourse.branches])];
-
-    select.disabled = false;
-    availableBranches.forEach(b => select.add(new Option(b, b)));
-    select.add(new Option('Other (Add New Custom Branch)', 'Custom'));
-}
-
+// Note: students no longer pick a Course/Branch at signup. Course enrollment
+// now happens self-service from the Courses page inside the student dashboard,
+// where each course carries its own Category/Difficulty/Instructor/Duration.
 function initRegistration() {
     const form = document.getElementById("registerForm");
-    const courseSelect = document.getElementById("course");
-    const customCourse = document.getElementById("custom-course");
-    const branchSelect = document.getElementById("branch");
-    const customBranch = document.getElementById("custom-branch");
-
-    if (courseSelect) {
-        populateCourseSelect("course");
-
-        courseSelect.addEventListener("change", (e) => {
-            const val = e.target.value;
-            customCourse.classList.toggle('hidden', val !== 'Custom');
-            branchSelect.classList.toggle('hidden', val === 'Custom');
-            customBranch.classList.toggle('hidden', val !== 'Custom');
-            
-            if (val !== 'Custom') populateBranchSelect(val, "branch");
-        });
-
-        branchSelect.addEventListener("change", (e) => {
-            customBranch.classList.toggle('hidden', e.target.value !== 'Custom');
-        });
-    }
 
     if (form) {
         form.addEventListener("submit", function (e) {
@@ -185,17 +104,9 @@ function initRegistration() {
             const email = document.getElementById("email").value.trim().toLowerCase();
             const password = document.getElementById("password").value.trim();
             const confirmPassword = document.getElementById("confirmPassword").value.trim();
-            
-            const isCustomCourse = (courseSelect.value === 'Custom');
-            const courseVal = isCustomCourse ? customCourse.value.trim() : courseSelect.value;
-            const branchVal = (isCustomCourse || branchSelect.value === 'Custom') ? customBranch.value.trim() : (branchSelect.value || '');
 
-            if (!fullname || !email || !password || !confirmPassword || !courseVal) {
+            if (!fullname || !email || !password || !confirmPassword) {
                 alert("Please fill all the required fields."); return;
-            }
-
-            if (!isCustomCourse && courseVal !== 'General' && !branchVal) {
-                alert("Please select a Branch for the chosen course."); return;
             }
             if (!/^[A-Za-z ]{3,50}$/.test(fullname)) {
                 alert("Please enter a valid Full Name."); return;
@@ -217,7 +128,6 @@ function initRegistration() {
 
             const newUser = {
                 id: Date.now(), fullname, email, password,
-                courseId: syncCourseToDB(courseVal, branchVal), branch: branchVal,
                 registrationDate: Date.now(), role: "student", score: 0,
                 loginCount: 1, isFirstLogin: true, profileCompleted: false
             };

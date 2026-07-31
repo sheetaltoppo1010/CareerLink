@@ -40,7 +40,12 @@ document.addEventListener('DOMContentLoaded', () => {
         'fa-chart-line': '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="currentColor"><path d="M3.5 18.5l6-6 4 4L22 6.92 20.59 5.5l-7.09 7.09-4-4L2 17.09l1.5 1.41zM2 20h20v2H2z"/></svg>',
         'fa-user': '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>',
         'fa-right-from-bracket': '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="currentColor"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>',
-        'fa-bell': '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="currentColor"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>'
+        'fa-bell': '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="currentColor"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>',
+        'fa-magnifying-glass': '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 14z"/></svg>',
+        'fa-image': '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="currentColor"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>',
+        'fa-arrow-left-long': '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="currentColor"><path d="M8 12l6-6 1.41 1.41L11.83 11H20v2h-8.17l3.58 3.59L14 18z"/></svg>',
+        'fa-download': '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="currentColor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>',
+        'fa-file-circle-check': '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="currentColor"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16l-4-4 1.41-1.41L12 14.17l3.59-3.59L17 12l-5 6zm-3-11V3.5L18.5 9H13z"/></svg>'
     };
 
     document.querySelectorAll('i[class^="fa-"]').forEach(i => {
@@ -724,26 +729,162 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // --- PAGE: COURSES ---
     if (document.body.id === 'page-student-courses') {
-        const tbody = document.getElementById('my-course-tbody');
-        const cObj = allCourses.find(c => c.id === sessionUser.courseId);
-        
-        if (cObj && tbody) {
-            const peers = getDB('users').filter(u => u.role === 'student' && u.courseId === sessionUser.courseId).length;
-            tbody.innerHTML = `<tr><td><strong>${cObj.name}</strong></td><td>${sessionUser.branch || '-'}</td><td>${peers} Students</td><td><span class="status-pill success">Enrolled</span></td></tr>`;
+        const grid = document.getElementById('course-grid');
+        const emptyState = document.getElementById('course-empty-state');
+        const searchInput = document.getElementById('course-search');
+        const categoryFilter = document.getElementById('course-category-filter');
+        const difficultyFilter = document.getElementById('course-difficulty-filter');
+
+        // Each student's enrollment is tracked independently under this key,
+        // e.g. "student_courses_12345" -> { "Advanced JavaScript": "Enrolled" }
+        const enrollKey = `student_courses_${sessionUser.id}`;
+        const getEnrollMap = () => getDB(enrollKey) && JSON.parse(localStorage.getItem(enrollKey) || '{}');
+
+        let filters = { search: '', category: 'All', difficulty: 'All' };
+
+        // Populate the category dropdown from whatever categories admins have created
+        const categories = [...new Set(getDB('admin_courses').map(c => c.category).filter(Boolean))];
+        categories.forEach(cat => categoryFilter.add(new Option(cat, cat)));
+
+        function courseImageMarkup(course) {
+            return course.image
+                ? `<img src="${course.image}" alt="${course.name}">`
+                : `<span class="course-card-image-placeholder">${offlineIcons['fa-image'] || ''}</span>`;
         }
 
-        const allBody = document.getElementById('all-courses-tbody');
-        if (allBody) {
-            const otherCourses = allCourses.filter(c => c.id !== sessionUser.courseId && c.id !== 'General');
-            if (otherCourses.length === 0) {
-                allBody.innerHTML = '<tr><td colspan="3" class="empty-msg">No other courses available right now.</td></tr>';
-            } else {
-                otherCourses.forEach(c => {
-                    const tr = document.createElement('tr');
-                    tr.innerHTML = `<td><strong>${c.name}</strong></td><td>${c.branches && c.branches.length ? c.branches.join(', ') : '-'}</td><td><span class="status-pill warning">Not Enrolled</span></td>`;
-                    allBody.appendChild(tr);
-                });
+        function renderCourseGrid() {
+            const courses = getDB('admin_courses').filter(c => (c.status || 'Active') === 'Active');
+            const enrollMap = getEnrollMap();
+            const q = filters.search.trim().toLowerCase();
+
+            const filtered = courses.filter(c => {
+                const matchesSearch = !q || c.name.toLowerCase().includes(q) || (c.category || '').toLowerCase().includes(q);
+                const matchesCategory = filters.category === 'All' || c.category === filters.category;
+                const matchesDifficulty = filters.difficulty === 'All' || c.difficulty === filters.difficulty;
+                return matchesSearch && matchesCategory && matchesDifficulty;
+            });
+
+            grid.innerHTML = '';
+            emptyState.classList.toggle('hidden', filtered.length > 0);
+
+            filtered.forEach(course => {
+                const status = enrollMap[course.name] || 'Not Enrolled';
+                const card = document.createElement('article');
+                card.className = 'course-card';
+                card.dataset.id = course.id;
+                card.innerHTML = `
+                    <div class="course-card-image">${courseImageMarkup(course)}</div>
+                    <div class="course-card-body">
+                        <div class="course-card-meta">
+                            <span class="status-pill">${course.difficulty || 'Beginner'}</span>
+                            <span class="status-pill success">${course.category || 'General'}</span>
+                        </div>
+                        <h4>${course.name}</h4>
+                        <p class="course-card-desc">${(course.description || 'No description provided yet.').slice(0, 90)}${(course.description || '').length > 90 ? '…' : ''}</p>
+                        <div class="course-card-footer">
+                            <span class="status-pill ${status === 'Enrolled' ? 'success' : 'warning'}">${status}</span>
+                            <button type="button" class="btn primary view-course-btn" data-id="${course.id}">View</button>
+                        </div>
+                    </div>`;
+                grid.appendChild(card);
+            });
+
+            document.querySelectorAll('.view-course-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => { e.stopPropagation(); goToCourseDetails(btn.dataset.id); });
+            });
+            document.querySelectorAll('.course-card').forEach(card => {
+                card.addEventListener('click', () => goToCourseDetails(card.dataset.id));
+            });
+        }
+
+        function goToCourseDetails(courseId) {
+            window.location.href = `Student Course Details.html?id=${encodeURIComponent(courseId)}`;
+        }
+
+        searchInput?.addEventListener('input', (e) => { filters.search = e.target.value; renderCourseGrid(); });
+        categoryFilter?.addEventListener('change', (e) => { filters.category = e.target.value; renderCourseGrid(); });
+        difficultyFilter?.addEventListener('change', (e) => { filters.difficulty = e.target.value; renderCourseGrid(); });
+
+        renderCourseGrid();
+    }
+
+    // --- PAGE: COURSE DETAILS (dedicated page, linked from the course grid) ---
+    if (document.body.id === 'page-student-course-details') {
+        function courseImageMarkup(course) {
+            return course.image
+                ? `<img src="${course.image}" alt="${course.name}">`
+                : `<span class="course-card-image-placeholder">${offlineIcons['fa-image'] || ''}</span>`;
+        }
+
+        const courseId = new URLSearchParams(window.location.search).get('id');
+        const course = getDB('admin_courses').find(c => c.id === courseId);
+
+        const contentEl = document.getElementById('cd-content');
+        const notFoundEl = document.getElementById('cd-not-found');
+
+        if (!course) {
+            notFoundEl.classList.remove('hidden');
+        } else {
+            contentEl.classList.remove('hidden');
+
+            const enrollKey = `student_courses_${sessionUser.id}`;
+            const getEnrollMap = () => JSON.parse(localStorage.getItem(enrollKey) || '{}');
+            const saveEnrollMap = (map) => saveDB(enrollKey, map);
+
+            const actionBtn = document.getElementById('cd-action-btn');
+
+            function render() {
+                const status = getEnrollMap()[course.name] || 'Not Enrolled';
+                const isEnrolled = status === 'Enrolled';
+
+                document.getElementById('cd-title').textContent = course.name;
+
+                const imageEl = document.getElementById('cd-image');
+                // Once enrolled, the page focuses on the course heading rather than the image.
+                imageEl.classList.toggle('hidden', isEnrolled);
+                if (!isEnrolled) imageEl.innerHTML = courseImageMarkup(course);
+
+                document.getElementById('cd-difficulty').textContent = course.difficulty || 'Beginner';
+                document.getElementById('cd-category').textContent = course.category || 'General';
+                document.getElementById('cd-description').textContent = course.description || 'No description provided yet.';
+                document.getElementById('cd-instructor').textContent = course.instructor || 'Admin Team';
+                document.getElementById('cd-duration').textContent = course.duration || 'Self-paced';
+
+                const statusEl = document.getElementById('cd-status');
+                statusEl.textContent = status;
+                statusEl.classList.toggle('success', isEnrolled);
+                statusEl.classList.toggle('warning', !isEnrolled);
+
+                actionBtn.textContent = isEnrolled ? 'Unenroll' : 'Enroll';
+                actionBtn.classList.toggle('primary', !isEnrolled);
+
+                // PDF download is only available to enrolled students, and only if the admin uploaded one.
+                const pdfRow = document.getElementById('cd-pdf-row');
+                if (isEnrolled && course.pdf) {
+                    pdfRow.classList.remove('hidden');
+                    document.getElementById('cd-pdf-name').textContent = course.pdfName || 'Course-material.pdf';
+                    const dlLink = document.getElementById('cd-pdf-download');
+                    dlLink.href = course.pdf;
+                    dlLink.setAttribute('download', course.pdfName || `${course.name}.pdf`);
+                } else {
+                    pdfRow.classList.add('hidden');
+                }
             }
+
+            actionBtn?.addEventListener('click', () => {
+                const enrollMap = getEnrollMap();
+                if (enrollMap[course.name] === 'Enrolled') {
+                    delete enrollMap[course.name];
+                    showToast(`Unenrolled from ${course.name}.`, "success");
+                } else {
+                    enrollMap[course.name] = 'Enrolled';
+                    showToast(`Enrolled in ${course.name}!`, "success");
+                }
+                saveEnrollMap(enrollMap);
+                render();
+            });
+
+            render();
         }
     }
 
